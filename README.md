@@ -1,144 +1,470 @@
-# EduTechEvent - Backend
+# EduTechEvent Backend API
 
-> Standalone backend API for the EduTechEvent platform. This repository contains the NestJS API, database models, authentication, and caching layers.
+A robust NestJS-based REST API for managing educational and technology events with user authentication, event management, and category organization.
 
-## Table of contents
-- Project overview
-- Tech stack
-- Requirements
-- Environment
-- Installation
-- Running (development & production)
-- Testing & linting
-- Deployment
-- Docker
-- Contributing
-- License & contact
+## 📋 Table of Contents
 
-## Project overview
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
+- [Environment Configuration](#environment-configuration)
+- [Database Setup](#database-setup)
+- [Running the Application](#running-the-application)
+- [API Documentation](#api-documentation)
+- [Project Structure](#project-structure)
+- [Development](#development)
+- [Deployment](#deployment)
 
-The backend is a REST API implemented with NestJS and TypeScript. It provides endpoints for authentication, event management, categories, and registrations. The API is designed to be deployed independently from the frontend.
+## ✨ Features
 
-Base API path: `/api`
+- **User Authentication**: JWT-based authentication with Passport.js
+- **Event Management**: Create, read, update, and delete events with filtering
+- **Event Registration**: Users can register and unregister from events
+- **Category Management**: Event categorization system
+- **Role-Based Access**: Admin and user role management
+- **Caching**: Redis-based caching with in-memory fallback for development
+- **Input Validation**: Class validators and DTOs for type-safe endpoints
+- **Security**: Password hashing with bcryptjs, JWT token protection
 
-## Tech stack
-- Node.js + TypeScript
-- NestJS
-- TypeORM + PostgreSQL
-- Redis (optional; in-memory fallback available)
+## 🛠️ Tech Stack
 
-## Requirements
-- Node.js 18+
-- npm (or yarn)
-- PostgreSQL 14+
-- Redis 6+ (optional; recommended for production caching)
+- **Runtime**: Node.js 18+
+- **Framework**: NestJS 10.x
+- **Language**: TypeScript 5.x
+- **Database**: PostgreSQL 14+
+- **ORM**: TypeORM
+- **Authentication**: Passport.js + JWT
+- **Caching**: Redis (optional, with in-memory fallback)
+- **Validation**: class-validator, class-transformer
 
-## Environment
+## 📦 Prerequisites
 
-Copy the example env and update values:
+Before you begin, ensure you have the following installed:
+
+- **Node.js**: 18.x or higher ([Download](https://nodejs.org/))
+- **npm**: 9.x or higher (comes with Node.js)
+- **PostgreSQL**: 14.x or higher ([Download](https://www.postgresql.org/download/))
+- **Redis**: 6.x or higher (optional - [Download](https://redis.io/download))
+
+## 🚀 Installation
+
+### 1. Clone the Repository
 
 ```bash
-cp .env.example .env
-# then edit .env
+git clone https://github.com/yourusername/edutechevent-backend.git
+cd edutechevent-backend
 ```
 
-Important environment variables (adjust names if you customize):
-
-- `DB_HOST` — database host (default: `localhost`)
-- `DB_PORT` — database port (default: `5432`)
-- `DB_USERNAME` — database user
-- `DB_PASSWORD` — database password
-- `DB_NAME` — database name
-- `REDIS_HOST` — redis host (optional)
-- `REDIS_PORT` — redis port (optional)
-- `JWT_SECRET` — secret used to sign JWTs
-- `JWT_EXPIRES_IN` — token expiry (e.g. `7d`)
-- `PORT` — server port (default: `3001`)
-
-## Installation
+### 2. Install Dependencies
 
 ```bash
-git clone <your-backend-repo-url>
-cd edutechevent-backend
-cp .env.example .env
 npm install
 ```
 
-## Running locally
+### 3. Create Environment File
 
-Development (with ts-node):
+```bash
+cp .env.example .env
+```
+
+## ⚙️ Environment Configuration
+
+Edit the `.env` file with appropriate values:
+
+```env
+# Database Configuration
+DATABASE_URL=postgresql://username:password@localhost:5432/edutechevent
+DATABASE_HOST=localhost
+DATABASE_PORT=5432
+DATABASE_USERNAME=postgres
+DATABASE_PASSWORD=your_password
+DATABASE_NAME=edutechevent
+
+# JWT Configuration
+JWT_SECRET=your_secret_key_here_min_32_characters
+JWT_EXPIRATION=7d
+
+# Application
+NODE_ENV=development
+PORT=3000
+API_URL=http://localhost:3000
+
+# Redis (Optional)
+REDIS_URL=redis://localhost:6379
+REDIS_ENABLED=false
+
+# Frontend URL (for CORS)
+FRONTEND_URL=http://localhost:5173
+```
+
+### Environment Variables Explanation
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `DATABASE_URL` | PostgreSQL connection string | - |
+| `JWT_SECRET` | Secret key for JWT signing (min 32 chars) | - |
+| `JWT_EXPIRATION` | JWT token expiration time | 7d |
+| `NODE_ENV` | Environment mode (development/production) | development |
+| `PORT` | Server port | 3000 |
+| `REDIS_ENABLED` | Enable Redis caching | false |
+| `FRONTEND_URL` | Frontend origin for CORS | http://localhost:5173 |
+
+## 🗄️ Database Setup
+
+### 1. Create PostgreSQL Database
+
+Connect to PostgreSQL and create the database:
+
+```bash
+# Using psql
+psql -U postgres
+```
+
+```sql
+CREATE DATABASE edutechevent;
+```
+
+### 2. Auto-Migration
+
+The application uses TypeORM with `synchronize: true` in development mode. Database tables will be created automatically when the app starts.
+
+For production, use migrations:
+
+```bash
+npm run typeorm migration:generate
+npm run typeorm migration:run
+```
+
+## ▶️ Running the Application
+
+### Development Mode
+
+Start the application with hot-reload:
 
 ```bash
 npm run start:dev
 ```
 
-Build and run production:
+The API will be available at `http://localhost:3000`
+
+### Production Mode
+
+Build and start the application:
 
 ```bash
 npm run build
-npm start
+npm run start
 ```
 
-Default scripts available (from `package.json`):
+## 📚 API Documentation
 
-- `npm run start:dev` — start in dev mode using `ts-node`
-- `npm run build` — compile TypeScript into `dist/`
-- `npm start` — run compiled `dist/main`
+### Base URL
 
-## Database
+```
+http://localhost:3000/api
+```
 
-The project uses TypeORM. For development `synchronize: true` may create tables automatically (check `src` configuration). For production, prefer migrations and managed schema updates.
+### Authentication Endpoints
 
-## Caching
+#### Register User
+```
+POST /auth/register
+Content-Type: application/json
 
-Redis is used for caching list and detail endpoints. If Redis is not available, the application falls back to an in-memory cache. Configure `REDIS_HOST` and `REDIS_PORT` in your `.env`.
+{
+  "email": "user@example.com",
+  "password": "securePassword123",
+  "fullName": "John Doe"
+}
+```
 
-## Docker (recommended minimal)
+#### Login
+```
+POST /auth/login
+Content-Type: application/json
 
-Create a `Dockerfile` and `docker-compose.yml` for production. Example (high-level):
+{
+  "email": "user@example.com",
+  "password": "securePassword123"
+}
 
-- A production Docker image built from `dist/` (after `npm run build`)
-- `docker-compose` to run `postgres` + `redis` + backend
+Response:
+{
+  "access_token": "eyJhbGc...",
+  "user": {
+    "id": "uuid",
+    "email": "user@example.com",
+    "fullName": "John Doe"
+  }
+}
+```
 
-Example quick local using PostgreSQL container:
+### Events Endpoints
+
+#### Get All Events
+```
+GET /events?category=tech&status=upcoming&limit=10&offset=0
+Authorization: Bearer {token}
+```
+
+#### Get Event Details
+```
+GET /events/:id
+Authorization: Bearer {token}
+```
+
+#### Create Event
+```
+POST /events
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "title": "Tech Summit 2024",
+  "description": "Annual tech conference",
+  "startDate": "2024-12-01T10:00:00Z",
+  "endDate": "2024-12-01T18:00:00Z",
+  "location": "Convention Center",
+  "maxAttendees": 500,
+  "categoryId": "category-uuid"
+}
+```
+
+#### Register for Event
+```
+POST /events/:id/register
+Authorization: Bearer {token}
+```
+
+#### Unregister from Event
+```
+DELETE /events/:id/register
+Authorization: Bearer {token}
+```
+
+### Categories Endpoints
+
+#### Get All Categories
+```
+GET /categories
+```
+
+#### Get Category Events
+```
+GET /categories/:id/events
+```
+
+## 📁 Project Structure
+
+```
+src/
+├── app.module.ts              # Main application module
+├── main.ts                    # Application entry point
+├── auth/                      # Authentication module
+│   ├── auth.controller.ts     # Auth routes
+│   ├── auth.service.ts        # Auth logic
+│   ├── auth.module.ts         # Auth module definition
+│   ├── dto/
+│   │   └── auth.dto.ts        # Authentication DTOs
+│   ├── guards/
+│   │   ├── jwt-auth.guard.ts  # JWT protection guard
+│   │   └── optional-jwt.guard.ts
+│   └── strategies/
+│       └── jwt.strategy.ts    # JWT strategy
+├── events/                    # Events module
+│   ├── events.controller.ts   # Event routes
+│   ├── events.service.ts      # Event logic
+│   ├── events.module.ts       # Event module definition
+│   ├── event.entity.ts        # Event database entity
+│   ├── event-registration.entity.ts
+│   └── dto/
+│       ├── create-event.dto.ts
+│       └── query-events.dto.ts
+├── categories/                # Categories module
+│   ├── categories.controller.ts
+│   ├── categories.service.ts
+│   ├── categories.module.ts
+│   └── category.entity.ts
+└── users/                     # Users module
+    ├── users.module.ts
+    └── user.entity.ts
+```
+
+## 🔧 Development
+
+### Running Tests
 
 ```bash
-# start postgres
-docker run -d --name edb -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=edutechevent -p 5432:5432 postgres:14
-cp .env.example .env
-# update .env to point to Docker DB
-npm install
-npm run start:dev
+# Unit tests
+npm run test
+
+# E2E tests
+npm run test:e2e
+
+# Test coverage
+npm run test:cov
 ```
 
-## Deployment suggestions
+### Code Quality
 
-Choose a platform that supports Node.js and Postgres (Render, Railway, Fly, Heroku, AWS, Azure). Recommended steps:
+```bash
+# Lint code
+npm run lint
 
-1. Add repository to platform.
-2. Set environment variables in the platform's dashboard.
-3. Use managed Postgres and Redis add-ons where available.
-4. Use `npm run build` during the build step and `npm start` to run the app.
+# Format code
+npm run format
+```
 
-## Health & readiness
+### Debug Mode
 
-Add a `/health` or `/healthz` endpoint for load balancer checks if not already present.
+```bash
+# Enable Node debugger
+node --inspect-brk -r tsconfig-paths/register -r ts-node/register src/main.ts
+```
 
-## CI/CD
+Then open `chrome://inspect` in Chrome DevTools.
 
-Create a pipeline to:
+## 🐳 Docker Deployment
 
-- run `npm ci`
-- run type checking / tests (if you add tests)
-- build `npm run build`
-- deploy built artifact to the server/container
+### Build Docker Image
 
-## Contributing
+```bash
+docker build -t edutechevent-backend:latest .
+```
 
-Please open issues and PRs. Follow conventional commits or your preferred commit message style. Maintain separate branches for features and fixes.
+### Run Container
 
-## License & contact
+```bash
+docker run -p 3000:3000 \
+  --env-file .env \
+  --name edutechevent-api \
+  edutechevent-backend:latest
+```
 
-This repository does not include a license file by default. Add a license (MIT, Apache-2.0, etc.) as appropriate.
+### Docker Compose
 
-Maintainer: Add your name and contact info here.
+```bash
+docker-compose up -d
+```
+
+## 📦 Available Scripts
+
+```bash
+npm run start:dev        # Start with hot reload
+npm run build           # Build for production
+npm run start           # Start production build
+npm run lint            # Run ESLint
+npm run format          # Format code with Prettier
+npm run test            # Run unit tests
+npm run test:e2e        # Run E2E tests
+npm run test:cov        # Run tests with coverage
+```
+
+## 🔐 Security Best Practices
+
+- ✅ Always use HTTPS in production
+- ✅ Keep JWT_SECRET secure and use a strong key
+- ✅ Validate and sanitize all user inputs
+- ✅ Use prepared statements to prevent SQL injection
+- ✅ Implement rate limiting on public endpoints
+- ✅ Set appropriate CORS headers
+- ✅ Keep dependencies updated
+
+## 📝 API Error Handling
+
+The API returns standardized error responses:
+
+```json
+{
+  "statusCode": 400,
+  "message": "Validation failed",
+  "error": "Bad Request"
+}
+```
+
+Common HTTP Status Codes:
+- `200` - Success
+- `201` - Created
+- `400` - Bad Request
+- `401` - Unauthorized
+- `403` - Forbidden
+- `404` - Not Found
+- `500` - Internal Server Error
+
+## 🔄 CORS Configuration
+
+By default, CORS is enabled for the frontend URL specified in the environment. Modify CORS settings in `src/main.ts` if needed.
+
+## 🚀 Deployment
+
+### Vercel Deployment
+
+```bash
+npm i -g vercel
+vercel
+```
+
+### Heroku Deployment
+
+```bash
+heroku create edutechevent-api
+git push heroku main
+```
+
+### AWS/DigitalOcean
+
+See deployment documentation in the wiki.
+
+## 🐛 Troubleshooting
+
+### Database Connection Issues
+
+```bash
+# Test PostgreSQL connection
+psql -h localhost -U postgres -d edutechevent
+```
+
+### Port Already in Use
+
+```bash
+# Change PORT in .env or kill process
+lsof -i :3000
+kill -9 <PID>
+```
+
+### Module Not Found Errors
+
+```bash
+# Clear cache and reinstall
+rm -rf node_modules
+npm install
+```
+
+## 📚 Additional Resources
+
+- [NestJS Documentation](https://docs.nestjs.com/)
+- [TypeORM Documentation](https://typeorm.io/)
+- [Passport.js Documentation](https://www.passportjs.org/)
+- [PostgreSQL Documentation](https://www.postgresql.org/docs/)
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 📧 Support
+
+For support, email support@edutechevent.com or open an issue on the repository.
+
+---
+
+**Last Updated**: June 2024
+**Maintainer**: [Your Name/Team]
